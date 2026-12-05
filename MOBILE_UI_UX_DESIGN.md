@@ -14,7 +14,7 @@ When instructions conflict across documents, apply this exact order of authority
 8. Existing implementation conventions
 
 A lower-priority rule MUST NOT override a higher-priority rule.
-Any unresolved conflict MUST be recorded as `BLOCKED_BY_SUPPLIED_CONTRACT` rather than resolved through invention.
+Any unresolved internal conflict MUST be recorded as `SOURCE_CONFLICT`, any unverified external API or domain assumption as `CONTRACT_CONFLICT` or `NOT_VERIFIED`, and any out-of-scope requirement as `BLOCKED_BY_SUPPLIED_SCOPE` (reserving `BLOCKED_BY_SUPPLIED_CONTRACT` strictly for mutually contradictory supplied contract inputs) rather than resolved through invention.
 
 ## Canonical Rule Reference Policy
 
@@ -263,10 +263,10 @@ Any exception below 4.5:1 requires:
 React Native does not use web CSS `:focus-visible`. The design system must support
 native accessibility interaction through:
 
-- `focusRingColor`
-- `focusRingWidth`
-- `focusRingOffset`
-- `disabledOpacity`
+- `focusRing` (focus ring color)
+- `focusRingWidth` (`2dp` / `2pt`)
+- `focusRingOffset` (`2dp` / `2pt`)
+- `opacity.disabled` (disabled element opacity)
 - semantic selected/checked/expanded/busy states
 - accessibility announcement patterns
 - focus restoration after modal, sheet, and error-state dismissal
@@ -306,7 +306,7 @@ All screens and components MUST meet these mobile accessibility standards:
 - Do not cap font scaling for general content. `maxFontSizeMultiplier` is permitted
   only for tightly measured secondary UI where full text remains accessible through
   an alternate layout or accessible label. Every cap requires a documented
-  `// design-exception:` and an entry in the owning feature's `_features.md`.
+  `// design-exception:` and an entry in the owning sub-module's `[role]_[submodule]_features.md`.
   See Section 3 for the complete Dynamic Type policy.
 - Test all screens at the largest accessibility text size on both platforms.
 
@@ -356,19 +356,23 @@ Critical user journeys must include Maestro accessibility-oriented assertions wh
 | `primary` | `#EAB308` | `#FACC15` | Primary buttons, active nav item, FAB |
 | `primary-pressed` | `#CA8A04` | `#EAB308` | Primary button pressed state |
 | `primary-subtle` | `rgba(234,179,8,0.15)` | `rgba(250,204,21,0.15)` | Soft badge backgrounds, selected row highlight |
-| `primary-text` | `#EAB308` | `#FACC15` | Text links, primary text buttons |
-| `destructive` | `#B91C1C` | `#B91C1C` | Errors, delete actions |
-| `border` | `#E4E4E7` | `#27272A` | Dividers, input borders |
-| `border-focus` | `#A16207` | `#FACC15` | Input border on focus |
+| `primary-text` | `#854D0E` | `#FACC15` | Text links, primary text buttons & light-mode >=3:1 nav/icon accents (>=4.5:1 text on white/surface/subtle) |
+| `destructive` | `#B91C1C` | `#DC2626` | Errors, delete actions (`on-destructive` white >=4.5:1; `#DC2626` readable on dark surface) |
+| `border` | `#E4E4E7` | `#27272A` | Decorative card strokes, dividers |
+| `border-input` | `#71717A` | `#71717A` | Interactive input/control borders & focus boundaries (WCAG 1.4.11 >=3:1 Light & Dark) |
+| `border-focus` | `#854D0E` | `#FACC15` | Input border on focus (>=3:1 Light & Dark) |
 | `muted` | `#52525B` | `#A1A1AA` | Secondary/disabled text, placeholders |
 | `on-primary` | `#111111` | `#111111` | Text/icon on primary fill |
 | `on-destructive` | `#FFFFFF` | `#FFFFFF` | Text/icon on destructive fill |
-| `on-success` | `#FFFFFF` | `#FFFFFF` | Text/icon on success fill |
-| `on-info` | `#FFFFFF` | `#FFFFFF` | Text/icon on info fill |
-| `on-warning` | `#111111` | `#111111` | Text/icon on warning fill |
-| `focus-ring` | `#A16207` | `#FACC15` | Input focus and keyboard focus ring |
-| `skeleton-base` | `#E4E4E7` | `#111111` | Skeleton shimmer base |
-| `skeleton-highlight` | `#F4F4F5` | `#1A1A1A` | Skeleton shimmer highlight |
+| `success` | `#15803D` | `#16A34A` | Solid success fill (pairs with `on-success`) |
+| `info` | `#1D4ED8` | `#2563EB` | Solid info fill (pairs with `on-info`) |
+| `warning` | `#F59E0B` | `#F59E0B` | Solid amber warning fill (pairs with `on-warning`) |
+| `on-success` | `#FFFFFF` | `#FFFFFF` | Text/icon on `success` fill |
+| `on-info` | `#FFFFFF` | `#FFFFFF` | Text/icon on `info` fill |
+| `on-warning` | `#111111` | `#111111` | Text/icon on `warning` fill |
+| `focus-ring` | `#854D0E` | `#FACC15` | Input focus and keyboard focus ring |
+| `skeleton-base` | `#D4D4D8` | `#27272A` | Skeleton shimmer base (perceptible in both Light & Dark) |
+| `skeleton-highlight` | `#E4E4E7` | `#3F3F46` | Skeleton shimmer highlight (shimmer step) |
 | `surface-pressed` | `rgba(234,179,8,0.08)` | `rgba(250,204,21,0.08)` | List item pressed-state highlight |
 | `overlay-backdrop` | `rgba(0,0,0,0.6)` | `rgba(0,0,0,0.6)` | Modal/sheet background dim |
 
@@ -426,7 +430,7 @@ All typography values MUST be expressed as explicit React Native unit properties
   tab label, or decorative KPI label where the full text remains available through
   an accessible label or alternate layout.
 - Any cap requires a `// design-exception:` comment and must be listed in the
-  owning feature's `_features.md`.
+  owning sub-module's `[role]_[submodule]_features.md`.
 - The application must remain usable at the platform's largest accessibility text size.
 - Developers MUST test all screens at the largest accessibility text size on both iOS and Android.
 - NEVER hardcode pixel-specific layout dimensions that assume a fixed font size — use `flexShrink`, `flexWrap`, and `minHeight` to accommodate text growth.
@@ -448,8 +452,8 @@ Rules:
 - Numeric data must use locale-aware formatting and tabular alignment where comparison matters.
 
 ## 4. Radius Scale
-`radius-sm (4)`, `radius-md (8)`, `radius-lg (12)`, `radius-xl (16)`, `radius-full`
-— cards default to `radius-lg`, buttons/inputs to `radius-md`.
+`radius-sm (4)`, `radius-md (8)`, `radius-lg (12)`, `radius-xl (16)`, `radius-full (9999)`
+— cards default to `radius-lg`, buttons/inputs to `radius-md`, pills/avatars/FABs to `radius-full`.
 
 ## 5A. Layout Tokens
 
@@ -549,20 +553,20 @@ Primary mobile navigation destinations (Bottom Tab Bar items and Role Drawer ite
 When a user taps a Domain Container from the Bottom Tab or Drawer (e.g. `CRM`), its autonomous sub-modules (`crm_enquiries`, `crm_leads`, `crm_pipeline`) MUST be accessed via one of these two approved patterns:
 
 #### Pattern A: The Native Top Segmented Bar / Material Top Tabs (Canonical)
-- **Mount Point:** Rendered by `Manager[Domain]Navigator.tsx` across the top of the screen directly beneath the safe-area header.
+- **Mount Point:** Rendered by `[Role][Domain]Navigator.tsx` across the top of the screen directly beneath the safe-area header.
 - **Visual Design:**
-  - Container: `height: 44pt`, `backgroundColor: tokens.color.background`, `flexDirection: 'row'`, `paddingHorizontal: tokens.spacing.md`, `borderBottomWidth: 1`, `borderBottomColor: tokens.color.border`.
-  - Active Segment: Pill background `tokens.color.primary` (`#FACC15`), label text `tokens.color.onPrimary` (`#111111`, font-weight: 600, font-size: 13pt), active slide spring animation (`spring-medium`).
-  - Inactive Segment: Transparent background, label text `tokens.color.muted` (`#A1A1AA`), font-weight: 500.
-  - Badge Count: Pill indicator with `backgroundColor: tokens.color.primarySubtle`, text `tokens.color.primaryText`, font-size: 11pt, bold.
+  - Container: `minHeight: getMinTouchTarget()` (44pt iOS / 48dp Android), `backgroundColor: tokens.color.background`, `flexDirection: 'row'`, `paddingHorizontal: tokens.space[4]`, `borderBottomWidth: StyleSheet.hairlineWidth`, `borderBottomColor: tokens.color.border`.
+  - Active Segment: Pill background `tokens.color.primary`, label text `tokens.color.onPrimary` (`tokens.typography.labelUppercase` / bold `tokens.typography.bodySm` from theme typography tokens), active slide spring animation (`tokens.spring.medium`).
+  - Inactive Segment: Transparent background, label text `tokens.color.muted` (`tokens.typography.bodySm`).
+  - Badge Count: Pill indicator with `backgroundColor: tokens.color.primarySubtle`, text `tokens.color.primaryText`, typography `tokens.typography.labelUppercase` (`11pt`).
 - **Benefit:** Keeps the mobile bottom tabs focused while providing a swipeable, instant secondary workspace for the active business domain.
 
 #### Pattern B: Domain Hub & Stack Screen Drilldown
-- **Mount Point:** The domain navigator starts with `Manager[Domain]IndexScreen.tsx`.
+- **Mount Point:** The domain navigator starts with `[Role][Domain]IndexScreen.tsx`.
 - **Visual Design:**
-  - Screen displays high-level operational metric cards and navigable list items leading to sub-modules via `navigation.navigate('SubmoduleScreen')`.
-  - Cards use `backgroundColor: tokens.color.card`, `borderRadius: tokens.radius.lg`, with right chevron `lucide-react-native` (`ChevronRight`, 18pt, `tokens.color.muted`).
-  - Tapping any card executes a native stack push animation (`duration-slow`).
+  - Screen displays high-level operational metric cards and navigable list items leading to sub-modules via `[ROLE]_[SUBMODULE]_ROUTES.*` constants (Rule 35).
+  - Cards use `backgroundColor: tokens.color.card`, `borderRadius: tokens.radius.lg`, with right chevron `lucide-react-native` (`ChevronRight`, `size={tokens.icon.md}` (20pt), `tokens.color.muted`).
+  - Tapping any card executes a native stack push animation (`tokens.duration.slow`).
 
 ---
 
@@ -575,10 +579,10 @@ When a user taps a Domain Container from the Bottom Tab or Drawer (e.g. `CRM`), 
 #### Canonical Action Bottom Sheet Specification (`@gorhom/bottom-sheet`):
 - **Snap Points:** `['50%', '90%']` for creation/edit forms; `['40%']` for quick confirmation or filter sheets.
 - **Surface Token:** `backgroundColor: tokens.color.card` (`#111111` dark / `#FFFFFF` light), `borderTopLeftRadius: tokens.radius.xl`, `borderTopRightRadius: tokens.radius.xl`.
-- **Handle Indicator:** Centered pill, `width: 36`, `height: 4`, `borderRadius: 2`, `backgroundColor: tokens.color.border`.
-- **Backdrop:** `tokens.color.overlay` (`rgba(0,0,0,0.7)`), tap outside dismisses sheet unless uncommitted dirty form state exists.
-- **Header:** Title in `heading-sm` (bold, `tokens.color.foreground`), right close icon button `lucide-react-native` (`X`, 20pt, `tokens.color.muted`, hitSlop: 12).
-- **Primary CTA:** Full-width button, `backgroundColor: tokens.color.primary`, text `tokens.color.onPrimary` (`#111111`, bold), height: 48pt (WCAG touch-target compliant).
+- **Handle Indicator:** Centered pill, `width: tokens.space[8]` (40pt) / `tokens.space[7]` (32pt), `height: tokens.space[1]` (4pt), `borderRadius: tokens.radius.sm`, `backgroundColor: tokens.color.border`.
+- **Backdrop:** `tokens.color.overlayBackdrop` (`rgba(0,0,0,0.6)`), tap outside dismisses sheet unless uncommitted dirty form state exists.
+- **Header:** Title in `tokens.typography.headingSm`, right close icon button `lucide-react-native` (`X`, `size={tokens.icon.md}`, `tokens.color.muted`, hitSlop `tokens.space[3]`).
+- **Primary CTA:** Full-width button, `backgroundColor: tokens.color.primary`, text `tokens.color.onPrimary`, `minHeight: getMinTouchTarget()` (44pt iOS / 48dp Android WCAG touch-target compliant).
 
 ---
 
@@ -588,13 +592,13 @@ To maintain the Luxury Premium Gold aesthetic across all mobile screens, navigat
 
 | Navigation Element | State | Background Token | Border / Accent | Label / Text Token | Icon Token | Touch Feedback |
 |---|---|---|---|---|---|---|
-| **Bottom Tab Item** | Default / Inactive | `transparent` | `none` | `tokens.color.muted` (`#A1A1AA`) | `tokens.color.muted` (`#A1A1AA`) | `press-scale: 0.96` |
-| **Bottom Tab Item** | Active / Selected | `transparent` | Top accent dot / pill in `tokens.color.primary` | `tokens.color.primary` (`#FACC15`) | `tokens.color.primary` (`#FACC15`) | Light Haptic Impact |
-| **Drawer Nav Item** | Default / Inactive | `transparent` | `none` | `tokens.color.muted` (`#A1A1AA`) | `tokens.color.muted` (`#A1A1AA`) | `opacity: 0.7` |
-| **Drawer Nav Item** | Active / Selected | `tokens.color.primarySubtle` | 3px left border `tokens.color.primary` | `tokens.color.foreground` (Weight: 600) | `tokens.color.primary` (`#FACC15`) | Light Haptic Impact |
-| **Top Tab Segment** | Default / Inactive | `transparent` | `none` | `tokens.color.muted` (`#A1A1AA`) | `tokens.color.muted` | `press-scale: 0.96` |
-| **Top Tab Segment** | Active / Selected | `tokens.color.primary` (`#FACC15`) | `border-radius: tokens.radius.full` | `tokens.color.onPrimary` (`#111111`, Bold) | `tokens.color.onPrimary` | Spring slide animation |
-| **Floating Action Button** | Default | `tokens.color.primary` (`#FACC15`) | `shadow-xl` | — | `tokens.color.onPrimary` (`#111111`) | `press-scale: 0.92` + Light Haptic |
+| **Bottom Tab Item** | Default / Inactive | `transparent` | `none` | `tokens.color.muted` | `tokens.color.muted` | `tokens.pressScale` |
+| **Bottom Tab Item** | Active / Selected | `transparent` | Top accent dot / pill in `tokens.color.primaryText` (auto-resolves to `#854D0E` Light >=3:1 / `#FACC15` Dark) | `tokens.color.primaryText` | `tokens.color.primaryText` | Light Haptic Impact |
+| **Drawer Nav Item** | Default / Inactive | `transparent` | `none` | `tokens.color.muted` | `tokens.color.muted` | `tokens.color.surfacePressed` |
+| **Drawer Nav Item** | Active / Selected | `tokens.color.primarySubtle` | `borderLeftWidth: tokens.space[1]`, `tokens.color.primaryText` | `tokens.color.primaryText` | `tokens.color.primaryText` | Light Haptic Impact |
+| **Top Tab Segment** | Default / Inactive | `transparent` | `none` | `tokens.color.muted` | `tokens.color.muted` | `tokens.pressScale` (`0.96`) |
+| **Top Tab Segment** | Active / Selected | `tokens.color.primary` | `borderRadius: tokens.radius.full` | `tokens.color.onPrimary` (Bold) | `tokens.color.onPrimary` | Spring slide animation |
+| **Floating Action Button** | Default | `tokens.color.primary` | `getShadowStyle('xl')` | — | `tokens.color.onPrimary` | `tokens.pressScale` (`0.96`) + Light Haptic |
 
 ---
 
@@ -611,7 +615,7 @@ This helper returns the correct platform target (`44` on iOS, `48` on Android). 
 ## 7. Motion
 - **Press configuration:** 
   - `press-scale = 0.96`
-  - `spring-medium` = canonical React Native preset defined in the shared animation-config module. Feature UI MUST never define its own spring parameters.
+  - `spring-medium` = `{ damping: 18, stiffness: 180, mass: 1 }` — canonical React Native preset defined in `src/core/theme/animationConfig.ts` (`tokens.spring.medium`). Feature UI MUST never define its own spring parameters.
 - Standard screen-transition fade/slide: `duration-slow` (300ms) duration, ease-out curve.
 - All presets centralized in one shared animation-config module — never
   redefined inline per screen.
@@ -668,7 +672,7 @@ values inline. Global design defines only semantic visual meaning such as succes
 | `status-purple-text` | `#581C87` | `#C084FC` |
 | `status-purple-bg` | `#F3E8FF` | `#3B0764` |
 
-**Rule:** Each feature owns its own status-to-semantic-token mapping inside its feature folder (e.g., `/features/members/config/membersStatusConfig.ts`). Do NOT make global design responsible for feature business-status mapping (like `Active`, `Paid`, `Pending`).
+**Rule:** Each sub-module owns its own status-to-semantic-token mapping inside its canonical `config/` sub-folder (e.g., `src/features/frontend_manager/manager_members/members_directory/config/manager_members_directory.constants.ts`). Do NOT make global design responsible for feature business-status mapping (like `Active`, `Paid`, `Pending`).
 
 ## 8a. Payment Mode Color Tokens
 
@@ -680,7 +684,7 @@ Payment mode colors are separated from status colors to avoid visual collision. 
 | `pay-cash-bg` | `#CCFBF1` | `#134E4A` |
 | `pay-upi-text` | `#0E7490` | `#67E8F9` |
 | `pay-upi-bg` | `#CFFAFE` | `#164E63` |
-| `pay-card-text` | `#334155` | `#94A3B8` |
+| `pay-card-text` | `#334155` | `#CBD5E1` |
 | `pay-card-bg` | `#F1F5F9` | `#1E293B` |
 | `pay-bank-text` | `#0369A1` | `#7DD3FC` |
 | `pay-bank-bg` | `#E0F2FE` | `#0C4A6E` |
@@ -690,10 +694,10 @@ Series color order (applied consistently across every chart in the app). Charts 
 
 | Token | Light | Dark | Usage |
 |---|---|---|---|
-| `chart-primary` | `#EAB308` | `#FACC15` | Primary series (Gold — matches brand primary) |
-| `chart-success` | `#16A34A` | `#4ADE80` | Positive series (Green) |
-| `chart-warning` | `#F59E0B` | `#FBBF24` | Warning series (Amber) |
-| `chart-danger` | `#DC2626` | `#F87171` | Negative series (Red) |
+| `chart-primary` | `#854D0E` | `#FACC15` | Primary series (WCAG >=3:1 gold accent in Light, bright yellow in Dark) |
+| `chart-success` | `#15803D` | `#4ADE80` | Positive series (Green) |
+| `chart-warning` | `#B45309` | `#FBBF24` | Warning series (Amber, >=3:1 on Light) |
+| `chart-danger` | `#B91C1C` | `#F87171` | Negative series (Red, >=3:1 on Light) |
 | `chart-info` | `#2563EB` | `#60A5FA` | Info series (Blue) |
 | `chart-secondary` | `#7C3AED` | `#D8B4FE` | Secondary breakdown (Purple) |
 | `chart-grid` | `rgba(0,0,0,0.06)` | `rgba(255,255,255,0.05)` | Gridlines |
@@ -703,12 +707,12 @@ Series color order (applied consistently across every chart in the app). Charts 
 
 | Level | Effect (iOS-style shadow) | Effect (Android-style elevation) | Usage |
 |---|---|---|---|
-| `shadow-sm` | opacity 0.05, radius 2 | elevation 1 | Subtle card elevation |
-| `shadow-md` | opacity 0.1, radius 6 | elevation 3 | Standard card, list item |
-| `shadow-lg` | opacity 0.15, radius 12 | elevation 8 | Bottom sheet, modal |
-| `shadow-xl` | opacity 0.2, radius 20 | elevation 16 | FAB, prominent overlays |
+| `shadow-sm` | shadowColor `#000000`, offset `(0,1)`, opacity 0.05, radius 2 | elevation 1 | Subtle card elevation |
+| `shadow-md` | shadowColor `#000000`, offset `(0,2)`, opacity 0.1, radius 6 | elevation 3 | Standard card, list item |
+| `shadow-lg` | shadowColor `#000000`, offset `(0,4)`, opacity 0.15, radius 12 | elevation 8 | Bottom sheet, modal |
+| `shadow-xl` | shadowColor `#000000`, offset `(0,8)`, opacity 0.2, radius 20 | elevation 16 | FAB, prominent overlays |
 
-Shadow tokens must be implemented through a central `getShadowStyle(level)` helper (`src/core/theme/getShadowStyle.ts`).
+Shadow tokens must be implemented through a central `getShadowStyle(level: keyof Tokens['shadow']): ViewStyle` helper (`src/core/theme/getShadowStyle.ts`, paired with `getMinTouchTarget(): number` in `src/core/theme/getMinTouchTarget.ts`).
 Feature UI MUST NOT manually compose `shadowColor`, `shadowOpacity`, `shadowRadius`, `shadowOffset`, or `elevation`.
 
 The helper resolves:
@@ -727,7 +731,8 @@ Every color token has ONE canonical usage. Never apply a token outside its role.
 | `foreground` | All body text | — | — |
 | `background` | — | Screen root background | — |
 | `card` | — | Card / surface / bottom sheet | — |
-| `border` | — | — | Dividers, default input border |
+| `border` | — | — | Dividers, card hairlines |
+| `border-input` | — | — | Interactive input & control borders (WCAG 1.4.11 >=3:1) |
 | `on-*` | Text/icon over corresponding fill | — | — |
 | `focus-ring` | — | — | Input/keyboard focus ring |
 | `skeleton-*` | — | Skeleton shimmer effects | — |
@@ -751,14 +756,14 @@ Token values below are used for the input **border and label color** only.
 
 | State | Border color token | Label color token | Notes |
 |---|---|---|---|
-| `default` | `border` | `muted` | Resting state |
+| `default` | `border-input` | `muted` | Resting state |
 | `focused` | `focus-ring` | `primary-text` | Active input — platform focus ring |
-| `filled` | `border` | `foreground` | Has a value, not focused |
+| `filled` | `border-input` | `foreground` | Has a value, not focused |
 | `error` | `destructive` | `status-danger-text` | After validation failure |
 | `success` | `status-success-text` | `status-success-text` | After successful validation |
 | `disabled` | `border` (`opacity-disabled`) | `muted` (`opacity-disabled`) | Non-interactive |
-| `read-only` | `border` (dashed) | `muted` | Displayed but not editable |
-| `loading` | `border` | `muted` | Async options loading (e.g. remote select) |
+| `read-only` | `border-input` (dashed) | `muted` | Displayed but not editable |
+| `loading` | `border-input` | `muted` | Async options loading (e.g. remote select) |
 | `warning` | `status-warning-text` | `status-warning-text` | Soft advisory — not a hard error |
 
 Inline validation error messages appear **below** the field in `caption` typography, `status-danger-text` color.
@@ -767,17 +772,17 @@ Inline validation error messages appear **below** the field in `caption` typogra
 
 Every screen section that loads data MUST implement all applicable states.
 No component may ship without its loading, empty, and error states.
-Every state MUST be deterministically testable via the module's `mocks/scenarios/[role_module].scenarios.ts` presets.
+Every state MUST be deterministically testable via the module's `mocks/scenarios/[role]_[submodule].scenarios.ts` presets.
 
 | State | Canonical Scenario Key | When to show | Implementation |
 |---|---|---|---|
 | **Sunny Day / Populated** | `ACTIVE_RECORDS` | Normal list/detail render | Real fixture/backend response rendered via semantic tokens. |
 | **Loading / skeleton** | `NETWORK_TIMEOUT` | Data fetch in progress | A skeleton component that mimics the exact layout of the real content. Use `skeleton-base` for shimmer base, `skeleton-highlight` for shimmer highlight. **Never a full-screen spinner for content areas** — spinner only for button-level actions. |
-| **Empty** | `EMPTY_DATA` | Fetch succeeded, zero results (`data: []`) | A dedicated `[Feature]EmptyState` component with a contextual icon, a short human-readable message, and a primary CTA (e.g. "Add your first member"). Never a blank white screen. |
-| **Error** | `SERVER_500_ERROR` | Fetch failed or network error (500) | A `[Feature]ErrorFallback` component showing a safe user-facing message, a "Try again" retry button, and optionally a help link. Use backend `response.message` only when the API contract explicitly guarantees that it is user-safe and localized for the active app locale. Otherwise show a feature-specific translated fallback through `t('...')`. Never expose raw Axios errors, JavaScript errors, stack traces, raw `error.message`, or unvalidated server text. |
-| **Permission denied** | `UNAUTHORIZED_401` | User lacks role access to the resource (401/403) | A `[Feature]PermissionDenied` component explaining the access restriction. Never show a blank screen or a cryptic error code. |
-| **Offline** | `NETWORK_TIMEOUT` | No network detected (if offline is a declared feature) | An inline `OfflineBanner` (not a full-screen takeover) with the last-cached data still visible. Only for features that explicitly declare offline support in `_features.md`. |
-| **Offline Blocker** | `NETWORK_TIMEOUT` | No network AND feature has no cached data to show | A full-screen `[Feature]OfflineBlocker` component that blocks interaction and explains the feature requires connectivity. Use ONLY when the feature cannot function at all without network (e.g., payment processing). Never use `OfflineBlocker` for features that can show cached data — use `OfflineBanner` instead. |
+| **Empty** | `EMPTY_DATA` | Fetch succeeded, zero results (`data: []`) | A dedicated `[Role][Submodule]EmptyState` component with a contextual icon, a short human-readable message, and a primary CTA (e.g. "Add your first member"). Never a blank white screen. |
+| **Error** | `SERVER_500_ERROR` | Fetch failed or network error (500) | A `[Role][Submodule]ErrorFallback` component showing a safe user-facing message, a "Try again" retry button, and optionally a help link. Use backend `response.message` only when the API contract explicitly guarantees that it is user-safe and localized for the active app locale. Otherwise show a feature-specific translated fallback through `t('...')`. Never expose raw Axios errors, JavaScript errors, stack traces, raw `error.message`, or unvalidated server text. |
+| **Permission denied** | `UNAUTHORIZED_401` | User lacks role access to the resource (401/403) | A `[Role][Submodule]PermissionDenied` component explaining the access restriction. Never show a blank screen or a cryptic error code. |
+| **Offline** | `OFFLINE_DISCONNECTED` (harness network toggle) | No network detected (if offline is a declared feature) | An inline `OfflineBanner` (not a full-screen takeover) with the last-cached data still visible. Distinct from `NETWORK_TIMEOUT` (`504`); toggle offline network state in `bootstrap.ts` harness. |
+| **Offline Blocker** | `OFFLINE_DISCONNECTED` + `EMPTY_DATA` | No network AND feature has no cached data to show | A full-screen `[Role][Submodule]OfflineBlocker` component that blocks interaction and explains the feature requires connectivity. Use ONLY when the feature cannot function at all without network (e.g., payment processing). |
 
 ## 14. Safe Area & Notch Handling
 
@@ -837,7 +842,7 @@ from real data without being invisible.
 │  [Description — body-sm, muted]     │  ← must state if irreversible
 │  [Detail context if needed]         │
 ├─────────────────────────────────────┤
-│  [Cancel — ghost, full width]       │
+│  [Cancel — outlined, full width]    │
 │  [Confirm — destructive fill, fw]   │  ← disabled + spinner while in-flight
 └─────────────────────────────────────┘
 ```
@@ -849,9 +854,9 @@ from real data without being invisible.
 | Warning icon | `destructive` |
 | Title | `foreground`, `heading-sm` |
 | Description | `muted`, `body-sm` |
-| Cancel button | `border` outline, `foreground` text |
+| Cancel button | `border-input` outline, `foreground` text |
 | Confirm button | `destructive` fill, `on-destructive` text |
-| Confirm (loading) | `destructive` fill, `Loader` spinner, `disabled` |
+| Confirm (loading) | `destructive` fill, `<ActivityIndicator size="small" color={tokens.color.onDestructive} />`, `minWidth: tokens.layout.buttonMinWidth`, `disabled` |
 
 **Z-index:** `z-bottom-sheet` (40) from Section 15.
 
@@ -863,7 +868,7 @@ Every bottom sheet must:
 - Announce opening context to screen readers via `AccessibilityInfo.announceForAccessibility()`.
 - Prevent interaction with obscured background content while visible (backdrop absorbs taps).
 - Restore focus to the triggering control after dismissal where supported.
-- Handle keyboard appearance for form sheets via keyboard-aware scroll wrappers.
+- Handle keyboard appearance for form sheets via `<KeyboardAvoidingView>` + `keyboardShouldPersistTaps="handled"` + `BottomSheetScrollView` (Rule 10A).
 - Avoid nested bottom sheets: close the parent before opening a replacement sheet.
 - Disable duplicate confirmation presses while the mutation is pending (`disabled={isPending}`).
 - Distinguish swipe-to-dismiss from confirmed destructive action (swipe dismiss = cancel).
@@ -877,7 +882,7 @@ Every bottom sheet must:
 | Button Type | Visual Contract |
 |---|---|
 | Primary | `primary` fill + `on-primary` text |
-| Secondary / Outlined | `border` outline + `foreground` text |
+| Secondary / Outlined | `border-input` outline + `foreground` text |
 | Ghost | transparent fill + `foreground` text |
 | Destructive | `destructive` fill + `on-destructive` text |
 | Icon button | icon token + `min-touch-target` |
@@ -889,12 +894,11 @@ When any button triggers an async action it MUST transition to a loading state i
 | State | Visual |
 |---|---|
 | Default | Label text, `primary` fill |
-| Loading | Label remains available; spinner MUST be shown beside the label, `Loader` icon `RN ActivityIndicator`, `disabled=true`, same fill color at `opacity-loading`, button `minWidth` locked to prevent layout shift |
+| Loading | Label remains available; inline `<ActivityIndicator size="small" />` shown beside the label, `disabled=true`, same fill color at `opacity-loading`, button `minWidth: tokens.layout.buttonMinWidth` locked to prevent layout shift |
 | Success | **Conditional — context-sensitive only:** Brief checkmark flash (`duration-fast`) is used ONLY when ALL of the following are true: (1) the user remains on the same screen, (2) a visible completion state is meaningful to the user, (3) the operation has confirmed final completion (not eventual consistency), (4) the action is NOT destructive, (5) navigation does NOT immediately follow. Skip the checkmark for: immediate navigation after submit, destructive operations (deletion, suspension), background/long-running operations, and operations with eventual consistency where the server response doesn't confirm final state. |
 | Error | Revert to default state — error shown in toast or inline field |
 
-**Token:** Loading spinner uses `on-primary` / `on-destructive` on primary/destructive fill buttons.
-Spinner size: `icon-sm`.
+**Token:** `<ActivityIndicator size="small" color={tokens.color.onPrimary} />` (or `tokens.color.onDestructive` on destructive fill buttons).
 
 ---
 
@@ -969,10 +973,14 @@ export interface Tokens {
     primaryText:         string,  // 'primary-text'
     destructive:         string,
     border:              string,
+    borderInput:         string,  // 'border-input' (#71717A >=3:1 WCAG 1.4.11)
     borderFocus:         string,  // 'border-focus'
     muted:               string,
     onPrimary:           string,  // 'on-primary' = #111111 (dark text on gold)
     onDestructive:       string,
+    success:             string,
+    info:                string,
+    warning:             string,
     onSuccess:           string,
     onInfo:              string,
     onWarning:           string,  // 'on-warning' = #111111
@@ -1029,14 +1037,16 @@ export interface Tokens {
     8: number,  // 40
     9: number,  // 48
   },
+  focusRingWidth: number,  // 2
+  focusRingOffset: number, // 2
   typography: {
-    caption:        { fontSize: 12, lineHeight: 18, letterSpacing: 0.5,  fontWeight: '400' as const },
-    bodySm:         { fontSize: 14, lineHeight: 21, letterSpacing: 0,    fontWeight: '400' as const },
-    body:           { fontSize: 16, lineHeight: 24, letterSpacing: 0,    fontWeight: '400' as const },
-    headingSm:      { fontSize: 18, lineHeight: 22, letterSpacing: -0.5, fontWeight: '600' as const },
-    headingLg:      { fontSize: 22, lineHeight: 28, letterSpacing: -0.5, fontWeight: '700' as const },
-    kpi:            { fontSize: 28, lineHeight: 34, letterSpacing: -1,   fontWeight: '700' as const },
-    labelUppercase: { fontSize: 11, lineHeight: 16, letterSpacing: 1,    fontWeight: '600' as const },
+    caption:        { fontSize: 12, lineHeight: 18, letterSpacing: 0.5,  fontWeight: '400' },
+    bodySm:         { fontSize: 14, lineHeight: 21, letterSpacing: 0,    fontWeight: '400' },
+    body:           { fontSize: 16, lineHeight: 24, letterSpacing: 0,    fontWeight: '400' },
+    headingSm:      { fontSize: 18, lineHeight: 22, letterSpacing: -0.5, fontWeight: '600' },
+    headingLg:      { fontSize: 22, lineHeight: 28, letterSpacing: -0.5, fontWeight: '700' },
+    kpi:            { fontSize: 28, lineHeight: 34, letterSpacing: -1,   fontWeight: '700' },
+    labelUppercase: { fontSize: 11, lineHeight: 16, letterSpacing: 1,    fontWeight: '600' },
   },
   radius: {
     sm:   4,
@@ -1067,6 +1077,9 @@ export interface Tokens {
     slow:   300,
     xslow:  500,
   },
+  spring: {
+    medium: { damping: 18, stiffness: 180, mass: 1 },
+  },
   pressScale: 0.96,
   shadow: {
     sm: { opacity: 0.05, radius: 2,  elevation: 1 },
@@ -1094,7 +1107,7 @@ export interface Tokens {
 // tokens.icon.sm                ✅
 // tokens.layout.buttonMinWidth  ✅
 // tokens.layout.headerHeight     ✅
-// tokens.shadow.xl               ✅
+// getShadowStyle('xl')             ✅
 // tokens.color.onPrimary         ✅  (= #111111 — dark text on gold)
 ```
 
@@ -1117,7 +1130,7 @@ A CI token-sync script compares:
 - token property names and hierarchy;
 - light and dark value pairs;
 - deprecated token aliases;
-- WCAG AA contrast compliance (4.5:1 for normal text, 3:1 for large text/icons).
+- WCAG AA contrast compliance (4.5:1 minimum for all text including large text; 3:1 for non-text icons/UI components).
 
 ### Theme Consumption Performance Rule
 
@@ -1132,7 +1145,7 @@ For render-heavy components:
 **Workflow rule (when a new token is needed):**
 1. Add the token to THIS file first — with light + dark values and a usage description.
 2. Implement it in the React Native theme module (Rule 3).
-3. List it in the owning feature's `[featureName]_theme_contract.md` (Rule 52A).
+3. List it in the owning sub-module's `[role]_[submodule]_theme_contract.md` (Rule 52A).
 4. AI agents writing components MUST reference THIS document to pick token names — never guess a token name or hardcode a value from memory.
 
 
@@ -1256,9 +1269,6 @@ When a custom Android `BackHandler` is required:
 - A custom handler MUST NOT block React Navigation's normal stack pop unless a
   documented unsaved-change or critical-flow reason exists.
 
-### Safe Area & Status Bar
-
-
 ### Bottom Sheets & Action Sheets
 - Use bottom sheets (slide-up panels) for contextual actions, not full modals. Bottom sheets feel native on both platforms.
 - Use `@gorhom/bottom-sheet` or the project-approved equivalent — never build a custom bottom-sheet from scratch without documented approval.
@@ -1284,7 +1294,7 @@ When a custom Android `BackHandler` is required:
 
 ### Icons
 - Use `lucide-react-native` as the canonical icon library — 100% symmetry with the Web app's `lucide-react`. Never mix icon families within the same screen.
-- iOS uses SF Symbols conventions for system-level actions (share, compose). Android uses Material Design icon conventions for system-level actions.
+- Follow iOS (share, chevron) and Android (share, overflow menu) visual metaphors strictly **using `lucide-react-native` icons only** (never install `react-native-vector-icons` or separate native icon packs).
 - Always pair icon-only controls with `accessibilityLabel`.
 
 ### Status Bar
@@ -1300,12 +1310,7 @@ When a custom Android `BackHandler` is required:
 > ⛔ **RELEASE CRITERIA & SOURCE DELIVERY MANDATE:**
 > **Every item MUST be verified against actual code with file and line evidence. Record `NON_COMPLIANT` for any failure in audit.**
 > **In Repair Mode:** If any code defect is found, repair the code. Once all fixable source-level code is implemented, package and deliver the ZIP.
-> Packaging is mandatory only when archive-generation capability is available.
-> Otherwise, apply the Capability-Truth Delivery Rule and report `SOURCE_COMPLETE_ARTIFACT_PENDING_HOST_PACKAGING`.
->
-> This requirement is subject to the Capability-Truth Delivery Rule. If archive generation
-> is unavailable, the AI MUST report SOURCE_COMPLETE_ARTIFACT_PENDING_HOST_PACKAGING
-> and MUST NOT claim that a ZIP was generated.
+> Packaging is mandatory when archive-generation capability is available. Subject to the Capability-Truth Delivery Rule, if archive generation is unavailable, the AI MUST report `SOURCE_COMPLETE_ARTIFACT_PENDING_HOST_PACKAGING` and MUST NOT claim that a ZIP was generated.
 >
 > **Dynamic/runtime verification steps (`DEFERRED_TO_HOST_RUNTIME`) do NOT trigger `BLOCKED_RELEASE` and must never prevent delivering the repaired source.**
 
@@ -1313,18 +1318,18 @@ When a custom Android `BackHandler` is required:
 - [ ] **End-to-End User Flows:** All documented user flows work end-to-end with verified navigation transitions. — *STOP if broken navigation or orphaned screen.*
 - [ ] **Validation & Error States:** All form validations and error states trigger correctly with field-level feedback. — *STOP if generic error toast replaces field errors.*
 - [ ] **Authoritative Data Rendering:** All API-driven data renders from real fixture or backend response. — *STOP if hardcoded mock data remains in production paths.*
-- [ ] **Mutation Feedback:** All mutations show correct success/error feedback via non-blocking toasts/alerts with stable `dedupKey`. — *STOP if mutation completes without visual feedback or duplicate toasts stack.*
+- [ ] **Mutation Feedback:** All mutations show correct success/error feedback via non-blocking `showToast()` / inline banners with stable `dedupKey` (`Alert.alert()` strictly forbidden). — *STOP if mutation completes without visual feedback or duplicate toasts stack.*
 - [ ] **Null & Undefined Safe-Fallbacks:** Every nullable or optional field in lists, cards, and profiles uses `displayValue(val, '—')`. — *STOP if raw 'null', 'undefined', or blank cell rendered.*
 - [ ] **Debounced Search Inputs:** All search and rapid filter inputs debounced by ≥ 300ms. — *STOP if API triggers on every keystroke.*
 
 ### 2. State Coverage Gate (Section 13)
-- [ ] **Loading / Skeleton State:** Mimics exact layout of real content (`[Feature]Skeleton.tsx`); never a full-screen spinner. — *STOP if full-screen spinner used.*
-- [ ] **Empty State:** `[Feature]EmptyState.tsx` rendered with icon, message, and CTA where applicable. — *STOP if blank screen shown on empty list.*
-- [ ] **Error State:** `[Feature]ErrorFallback.tsx` rendered with retry button and user-friendly message. — *STOP if raw JavaScript exception shown to user.*
-- [ ] **Large List Virtualization:** Any collection with potential > 50 items uses `FlashList` or optimized `FlatList` with `windowSize={5}`. — *STOP if plain ScrollView or un-virtualized View used.*
-- [ ] **Permission Denied State:** `[Feature]PermissionDenied.tsx` rendered with clear rationale and settings deep link. — *STOP if feature silently fails when permission denied.*
+- [ ] **Loading / Skeleton State:** Mimics exact layout of real content (`[Role][Submodule]Skeleton.tsx`); never a full-screen spinner. — *STOP if full-screen spinner used.*
+- [ ] **Empty State:** `[Role][Submodule]EmptyState.tsx` rendered with icon, message, and CTA where applicable. — *STOP if blank screen shown on empty list.*
+- [ ] **Error State:** `[Role][Submodule]ErrorFallback.tsx` rendered with retry button and user-friendly message. — *STOP if raw JavaScript exception shown to user.*
+- [ ] **Large List Virtualization:** Any collection with potential > 20 items uses `FlashList` or optimized `FlatList` with `windowSize={5}` (matching Mobile Architecture Rule 8A). — *STOP if plain ScrollView or un-virtualized View used.*
+- [ ] **Permission Denied State:** `[Role][Submodule]PermissionDenied.tsx` rendered with clear rationale and settings deep link. — *STOP if feature silently fails when permission denied.*
 - [ ] **Offline State:** Non-blocking banner displayed if feature declares offline support. — *STOP if app crashes or locks up when offline.*
-- [ ] **Mock Scenario Validation:** All 5 canonical scenarios (`ACTIVE_RECORDS`, `EMPTY_DATA`, `SERVER_500_ERROR`, `NETWORK_TIMEOUT`, `UNAUTHORIZED_401`) validated against the UI using the standalone `bootstrap.ts` harness. — *STOP if any scenario fails to render or crashes.*
+- [ ] **Mock Scenario Validation:** All 5 canonical scenarios (`ACTIVE_RECORDS`, `EMPTY_DATA`, `SERVER_500_ERROR`, `NETWORK_TIMEOUT`, `UNAUTHORIZED_401`) plus the offline harness toggle (`OFFLINE_DISCONNECTED` for `OfflineBanner`/`OfflineBlocker`) validated against the UI using the standalone `bootstrap.ts` harness. — *STOP if any scenario fails to render or crashes.*
 
 ### 3. Accessibility Gate (Section 1C)
 - [ ] **Interactive Labels:** All interactive elements have meaningful `accessibilityLabel` strings. — *STOP if icon-only button lacks accessibility label.*
@@ -1355,7 +1360,7 @@ When a custom Android `BackHandler` is required:
 ### 6. Security & Token Sync Gate
 - [ ] **Sensitive Data Masking:** Sensitive data masked per Section 16 rules in all list and card views. — *STOP if unmasked PII displayed.*
 - [ ] **Zero PII in Telemetry:** No PII in error monitoring or analytics payloads. — *STOP if user emails or tokens logged.*
-- [ ] **Server-Enforced Auth:** Frontend permission checks are UX controls only; server auth enforced for all endpoints. — *STOP if frontend assumes bypass.*
+- [ ] **Server-Enforced Auth, Keychain & Tenant Cache Purge:** Frontend permission checks are UX controls only; tokens reside strictly in `react-native-keychain` (zero `AsyncStorage`); and logout/tenant switch executes `queryClient.clear()` + MMKV/store reset. — *STOP if insecure token storage or cross-tenant cache leak exists.*
 - [ ] **Token Sync CI Check:** Token-sync CI script passes (no unknown tokens, no missing dark/light pairs). — *STOP if orphan token found.*
 - [ ] **WCAG AA Contrast:** All semantic text/background pairs pass WCAG AA contrast check (4.5:1 minimum). — *STOP if contrast ratio fails WCAG AA.*
 
