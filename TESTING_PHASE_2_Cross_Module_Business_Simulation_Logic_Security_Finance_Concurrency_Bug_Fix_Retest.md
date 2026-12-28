@@ -27,11 +27,37 @@ Each phase runs independently. Start without prior artifacts if absent. When ava
   Include an API and background capability inventory from route registrations, job schedules and consumer bindings. For each endpoint, job or consumer record its owner, caller or trigger, exposure (external/internal/unknown), usage evidence and lifecycle (active, deprecated, flag-dependent or unknown). Flag missing callers for ownership review before proposing removal. Give each authorized in-scope capability its own case or link it to a journey, including capabilities with no UI. For exposed or sensitive endpoints map applicable authorization and input-validation contract checks to case IDs.
 - `00_feature_ownership_registry.md`: business feature ID, canonical owner, UI entry points, role/plan/flag restrictions, existing code paths, missing/duplicate assessment, contract status.
 - `00_coverage_ledger.md`: assign a stable case ID and owner. Before execution record scope, criticality with rationale, expected outcome/source, fixture or initial state, trigger, observable assertions, required execution mode and evidence layers. Record each attempt with build, mode and artifacts. PASS requires every required assertion observed in the required mode. FAIL requires an observed mismatch against a clear contract. BLOCKED requires a named missing prerequisite, contract or evidence. NOT_RUN means planned but unattempted without a known blocker. N/A requires evidence that the case does not apply. Keep the latest assessed result per case and preserve all attempts.
+  After a FAIL, record a passing retry as an attempt and keep the case FAIL while the discrepancy is unexplained. Clear it only after an evidenced fix or verified external cause and a passing retest of the original assertions in the required mode.
   Select variants before execution. Map each in-scope documented invariant to applicable positive and negative cases. Cover each applicable authorization boundary, financial transition, required test matrix and high-risk interaction explicitly. For lower-risk equivalent combinations, record the selected case ID, the omitted group and why the expected behavior is equivalent. Preserve individual controls and contract-mandated variants. Count only executed representatives as tested. Keep required unexecuted cases in the ledger with their actual status.
 - `qa/00_bug_index.md` (repository-relative, shared across both phases and runs): **single master checklist of all discovered bugs**, stable IDs, severity, exact screen/flow, plain-language summary, priority suggestion, status, canonical report link, duplicate-of ID, last verification and second-AI result.
   Before assigning an ID, check the registry and available legacy phase indexes for the same owner, behavior and cause. Reuse confirmed matches and append run-specific evidence. Preserve old links and qualify colliding legacy IDs with their phase. When identity is uncertain, record a possible match until verified. Coordinate ID allocation and registry updates when runs overlap.
   Concurrent writers stage candidates under a unique phase/run ID plus local sequence. A single registry writer re-reads the current index, deduplicates, allocates the next BUG number and saves the candidate-to-canonical mapping with the index update. On retry, reuse the mapping. Resolve canonical report paths from the repository root and check their targets.
-- `00_checkpoint.md`: current phase, current screen/flow, last executed case, test environment/run ID, unresolved blockers, next allowed step; update frequently so another agent can resume.
+- `00_checkpoint.json`: the durable handoff for this run. Create it at run start. Use the following valid JSON shape, replacing example values with actual state. Keep it readable without chat history. Paths are repository-relative; reference the ledger and evidence instead of copying them.
+
+  ```json
+  {
+    "schema_version": 1,
+    "phase": 2,
+    "run_id": "<run-id>",
+    "revision": 1,
+    "updated_at_utc": "<ISO-8601 UTC>",
+    "run_state": "ACTIVE",
+    "authorized_scope": "<scope and authorization reference>",
+    "environment": "<sanitized test target>",
+    "build": "<revision and build identity, once known>",
+    "current_work": {"owner": "<screen or flow>", "case_id": null, "step": "discovery"},
+    "completed_through": "<last evidenced milestone or none>",
+    "in_flight": null,
+    "blockers": [],
+    "pending_cleanup": [],
+    "artifacts": {"ledger": "qa_phase2/runs/<run-id>/00_coverage_ledger.md", "fixtures": [], "reports": [], "evidence": [], "bug_ids": []},
+    "next_action": "<specific action, prerequisites and expected observation>"
+  }
+  ```
+
+  **Save boundaries.** Use one active writer per run. Before each state-changing step (including seed, submit, repair and cleanup), persist `in_flight` with its case/attempt ID, intended effect, safe correlation reference and read-only check for completion. After each case or durable milestone, save observations and ledger entries first, then advance the checkpoint and clear any reconciled action. Save on blocker, approval boundary, planned handoff and closeout. Set `run_state` to ACTIVE, BLOCKED, AWAITING_AUTHORIZATION or COMPLETE as appropriate. Write a temporary sibling, validate its JSON and run identity, then atomically replace the checkpoint and keep the previous valid revision. If persistence fails, pause before further mutations.
+
+  **Resume before discovery or seeding.** For an interrupted task, including a change of AI, use the existing run ID. Locate the matching unfinished run by phase, authorized scope and environment; resolve ambiguity before proceeding. Read the checkpoint, referenced ledger, fixtures and latest evidence. Verify the active writer has stopped or handed off, the target is safe and the build still matches. For an interrupted repair, compare the current working-tree changes (including new files) with the recorded baseline and in-flight work before rebuilding. Preserve partial edits and leave changes of uncertain ownership intact. If the tested source differs, revalidate affected evidence. If the checkpoint is missing or damaged, recover from the previous valid revision or reconstruct only evidenced progress from run artifacts (including a legacy `00_checkpoint.md`). Record unknowns explicitly. Reconcile any in-flight or newer ledger entry before advancing: if the effect already occurred, complete the missing evidence; if verified absent, retry only when safe; if uncertain, block that action. Preserve completed work and rerun only cases whose evidence is missing or invalidated by a relevant change. Follow the recorded next authorized step. A blocked dependency stays blocked on handoff; continue independent authorized flows under the existing sequencing rule.
 - `reports/`: human-readable detailed reports; `evidence/`: sanitized screenshots, traces, request/response summaries, query results and relevant logs; `fixtures/`: deterministic seed manifest and cleanup plan.
   At checkpoint/resume and closeout, reconcile run-owned records, pending jobs, flags and clock overrides with their recorded baseline. Verify restoration or explicitly retain a fixture for verification with owner, expiry and cleanup action. Record residuals, failed cleanup and follow-up. Do not clean another run's resources.
   Before cleanup, link each fixture needed for reproduction to a versioned seed or setup recipe in the manifest. Include expected starting state, relevant settings and clock/timezone, how to resolve newly generated IDs, and cleanup steps. The verifier must be able to create equivalent synthetic records after the original records are removed.
